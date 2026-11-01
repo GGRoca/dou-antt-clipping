@@ -164,6 +164,7 @@ const CONTROLES = ['q', 'em', 'de', 'ate', 'unidade', 'ordem', 'limpar'];
 let db = null;
 let resultados = [];
 let mostrados = 0;
+let ftsAtual = null;
 
 function status(msg, erro = false) {
   $('status').textContent = msg;
@@ -257,8 +258,9 @@ function montarFts(entrada, coluna) {
       let w = m[3];
       if (w === 'OU' || w === 'OR') { juntar = grupos.length > 0; continue; }
       if (w.length > 1 && w.startsWith('-')) { negativo = true; w = w.slice(1); }
-      prefixo = /\*$/.test(w);
       texto = w.replace(/\*+$/, '');
+      // prefixo de 1 ou 2 letras casa com quase tudo e trava a página
+      prefixo = /\*$/.test(w) && [...texto].length >= 3;
     }
     if (!/[\p{L}\p{N}]/u.test(texto)) continue;
     const termo = '"' + texto.replace(/"/g, '""') + '"' + (prefixo ? '*' : '');
@@ -334,8 +336,8 @@ function buscar() {
     from += ' JOIN atos_fts ON atos_fts.rowid = a.id';
     where.push('atos_fts MATCH ?');
     params.push(fts.expr);
-    campos += ", snippet(atos_fts, -1, char(2), char(3), '…', 30) AS trecho";
   }
+  ftsAtual = fts.expr || null;
   if (e.tipos.length) {
     where.push(`a.art_type IN (${e.tipos.map(() => '?').join(',')})`);
     params.push(...e.tipos);
@@ -374,11 +376,22 @@ function marcarTrecho(t) {
   return esc(t.replace(/\s+/g, ' ')).replace(/\u0002/g, '<mark>').replace(/\u0003/g, '</mark>');
 }
 
+// Trechos só dos atos exibidos: calcular para todos os resultados de uma
+// palavra comum ("antt") levava ~300 ms a cada tecla com a base completa.
+function trechosDe(ids) {
+  if (!ftsAtual || !ids.length) return new Map();
+  return new Map(db.selectArrays(
+    `SELECT rowid, snippet(atos_fts, -1, char(2), char(3), '…', 30) FROM atos_fts
+     WHERE atos_fts MATCH ? AND rowid IN (${ids.map(() => '?').join(',')})`, [ftsAtual, ...ids]));
+}
+
 function mostrarMais() {
   const fatia = resultados.slice(mostrados, mostrados + POR_PAGINA);
+  const trechos = trechosDe(fatia.map((r) => r.id));
   $('lista').insertAdjacentHTML('beforeend', fatia.map((r) => {
-    const trecho = r.trecho && r.trecho.replace(/[\u0002\u0003]/g, '').trim() !== (r.identifica || '').trim()
-      ? `<span class="trecho">${marcarTrecho(r.trecho)}</span>` : '';
+    const t = trechos.get(r.id);
+    const trecho = t && t.replace(/[\u0002\u0003]/g, '').trim() !== (r.identifica || '').trim()
+      ? `<span class="trecho">${marcarTrecho(t)}</span>` : '';
     return `<li class="ato" data-id="${r.id}">
       <button type="button" class="cabeca" aria-expanded="false">
         <span class="meta"><span>${dataBR(r.edition_date)}</span><span class="tipo">${esc(r.art_type)}</span><span>${esc(r.unidade)}</span></span>
