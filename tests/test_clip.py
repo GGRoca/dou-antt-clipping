@@ -777,6 +777,25 @@ storage: {db_path: data/x.sqlite}
     assert cfg.secoes == ["DO1"] and cfg.alerta_indisponibilidade_horas == 24
 
 
+def test_mail_addresses_come_from_env_not_from_repo(tmp_path, monkeypatch):
+    y = tmp_path / "c.yml"
+    y.write_text("""
+inlabs: {email: e, password: p}
+filtros: [{nome: A, secao: DO1, orgao: X, art_types: []}]
+mail: {smtp_host: h, smtp_port: 1, from_email: "", to_emails: []}
+storage: {db_path: x.sqlite}
+""", encoding="utf-8")
+    monkeypatch.setenv("SMTP_USER", "su@x"); monkeypatch.setenv("SMTP_PASS", "sp")
+    monkeypatch.setenv("MAIL_TO", " a@x , b@x,")
+    cfg = clip.load_config(str(y))
+    assert cfg.email_from == "su@x" and cfg.email_to == ["a@x", "b@x"]
+    monkeypatch.delenv("MAIL_TO")
+    cfg = clip.load_config(str(y))
+    assert cfg.email_to == []
+    with pytest.raises(RuntimeError, match="MAIL_TO"):
+        clip.Mailer(cfg).send("s", "<p>x</p>")
+
+
 def test_inspect_reports_editions_and_filter_hits(tmp_path, inlabs, monkeypatch, capsys):
     inlabs.files[("2026-09-15", "2026-09-15-DO1.zip")] = make_zip(DELIBERACAO, OUTRO_ORGAO)
     inlabs.files[("2026-09-16", "2026-09-16-DO1E.zip")] = make_zip(

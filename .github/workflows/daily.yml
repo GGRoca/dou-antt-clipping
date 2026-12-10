@@ -66,6 +66,7 @@ jobs:
           INLABS_PASSWORD: ${{ secrets.INLABS_PASSWORD }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
           COMANDO: ${{ inputs.comando || 'run' }}
           DATA: ${{ inputs.data }}
           DIAS: ${{ inputs.dias || '1' }}

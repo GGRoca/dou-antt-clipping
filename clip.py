@@ -156,6 +156,10 @@ def load_config(path: str) -> Config:
     ]
     if not filtros:
         raise SystemExit("config.yml sem filtros.")
+    # Enderecos nao ficam no repositorio (publico): remetente = SMTP_USER,
+    # destinatarios = MAIL_TO (separados por virgula). config.yml so para uso local.
+    smtp_user = os.getenv("SMTP_USER") or mail.get("smtp_user") or ""
+    mail_to = [e.strip() for e in (os.getenv("MAIL_TO") or "").split(",") if e.strip()]
     return Config(
         inlabs_email=os.getenv("INLABS_EMAIL") or inlabs.get("email") or "",
         inlabs_password=os.getenv("INLABS_PASSWORD") or inlabs.get("password") or "",
@@ -163,10 +167,10 @@ def load_config(path: str) -> Config:
         lookback_days=int(cfg.get("lookback_days", 2)),
         smtp_host=mail["smtp_host"],
         smtp_port=int(mail["smtp_port"]),
-        smtp_user=os.getenv("SMTP_USER") or mail.get("smtp_user") or "",
+        smtp_user=smtp_user,
         smtp_pass=os.getenv("SMTP_PASS") or mail.get("smtp_pass") or "",
-        email_from=mail["from_email"],
-        email_to=list(mail["to_emails"]),
+        email_from=mail.get("from_email") or smtp_user,
+        email_to=mail_to or list(mail.get("to_emails") or []),
         subject_prefix=mail.get("subject_prefix", "[DOU]"),
         db_path=cfg["storage"]["db_path"],
         alerta_indisponibilidade_horas=int(cfg.get("alerta_indisponibilidade_horas", 24)),
@@ -867,6 +871,8 @@ class Mailer:
         c = self.cfg
         if not c.smtp_user or not c.smtp_pass:
             raise RuntimeError("SMTP_USER / SMTP_PASS nao definidos.")
+        if not c.email_to:
+            raise RuntimeError("MAIL_TO nao definido (destinatarios do e-mail).")
         msg = MIMEMultipart("alternative")
         msg["Subject"], msg["From"], msg["To"] = subject, c.email_from, ", ".join(c.email_to)
         msg.attach(MIMEText(html, "html", "utf-8"))

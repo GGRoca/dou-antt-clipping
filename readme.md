@@ -53,8 +53,10 @@ Secrets do repositório (**Settings → Secrets and variables → Actions**):
 |---|---|
 | `INLABS_EMAIL` / `INLABS_PASSWORD` | Conta do INLABS |
 | `SMTP_USER` / `SMTP_PASS` | Gmail remetente e [App Password](https://support.google.com/accounts/answer/185833) |
+| `MAIL_TO` | Destinatários do clipping, separados por vírgula |
 
-Filtros, destinatários e janela ficam em `config.yml` (comentado). Para validar os
+Filtros e janela ficam em `config.yml` (comentado); endereços de e-mail não
+(o repositório é público). Para validar os
 filtros contra dados reais: **Actions → Clipping Diário → Run workflow → comando
 `inspect`** — o log mostra todos os `artCategory`/`artType` do dia que contêm
 "Transportes" e o que cada filtro capturaria.
@@ -74,7 +76,7 @@ python clip.py export-busca               # gera data/busca.sqlite.gz (página d
 python -m pytest -q                       # testes (INLABS e portal simulados)
 ```
 
-Localmente, exporte `INLABS_EMAIL`, `INLABS_PASSWORD`, `SMTP_USER`, `SMTP_PASS`.
+Localmente, exporte `INLABS_EMAIL`, `INLABS_PASSWORD`, `SMTP_USER`, `SMTP_PASS`, `MAIL_TO`.
 
 ## Workflows
 

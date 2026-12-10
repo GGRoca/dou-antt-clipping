@@ -1,7 +1,8 @@
 # Clipping DOU - ANTT/SUFER
 #
-# Credenciais vêm dos GitHub Secrets (INLABS_EMAIL, INLABS_PASSWORD, SMTP_USER,
-# SMTP_PASS). Os campos abaixo só servem para execução local.
+# Credenciais e destinatários vêm dos GitHub Secrets (INLABS_EMAIL,
+# INLABS_PASSWORD, SMTP_USER, SMTP_PASS, MAIL_TO). Os campos abaixo só servem
+# para execução local. O repositório é público: não grave endereços aqui.
 
 inlabs:
   email: ""
@@ -98,9 +99,8 @@ mail:
   smtp_port: 587
   smtp_user: ""
   smtp_pass: ""
-  from_email: "guilherme.artintel@gmail.com"
-  to_emails:
-    - "guiroca@gmail.com"
+  from_email: ""   # vazio = usa SMTP_USER (o Gmail remetente)
+  to_emails: []    # destinatários vêm do secret MAIL_TO (separados por vírgula)
   subject_prefix: "[DOU][ANTT][SUFER]"
 
 storage:
